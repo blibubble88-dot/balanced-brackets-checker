@@ -1,24 +1,33 @@
-# make.fun entry
-import glob, os
-pairs = {")": "(", "]": "[", "}": "{"}
+# make.fun entry: balanced brackets checker
+import glob
+import os
+import re
+
+BRACKETS = re.compile(rb"[()\[\]{}]")
+MATCHING = {41: 40, 93: 91, 125: 123}  # ) -> (, ] -> [, } -> {
+
 for path in glob.glob("/input/*.in"):
     name = os.path.basename(path)[:-3]
-    out = []
-    with open(path, encoding="utf-8") as f:
-        lines = f.read().split("\n")
-    if lines and lines[-1] == "":
+    with open(path, "rb") as handle:
+        data = handle.read()
+    lines = data.split(b"\n")
+    if lines and lines[-1] == b"":
         lines.pop()
+    answers = []
+    find_brackets = BRACKETS.finditer
     for line in lines:
         stack = []
-        ok = True
-        for ch in line:
-            if ch in "([{":
-                stack.append(ch)
-            elif ch in pairs:
-                if not stack or stack.pop() != pairs[ch]:
-                    ok = False
+        balanced = True
+        for match in find_brackets(line):
+            byte = match.group()[0]
+            if byte in MATCHING:
+                if not stack or stack.pop() != MATCHING[byte]:
+                    balanced = False
                     break
-        out.append("true" if ok and not stack else "false")
+            else:
+                stack.append(byte)
+        answers.append("true" if balanced and not stack else "false")
     os.makedirs("/output", exist_ok=True)
-    with open(f"/output/{name}.out", "w", encoding="utf-8") as f:
-        f.write("\n".join(out) + ("\n" if out else ""))
+    with open(f"/output/{name}.out", "w", encoding="utf-8") as handle:
+        if answers:
+            handle.write("\n".join(answers) + "\n")
